@@ -298,9 +298,15 @@ public final class CmdUtils {
      * @param timeout 超时时间（秒）
      * @return 可绑定到 UI 的 Task
      */
+    /** 只回收本次命令创建的子进程树，避免取消 ping/curl 后留下后台进程。 */
+    private static void stopCommand(Process process) {
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
+        if (process.isAlive()) process.destroyForcibly();
+    }
+
     public static Task<String> executeAsync(String cmd, int timeout) {
         return new Task<>() {
-            private Process process;
+            private volatile Process process;
 
             @Override
             protected String call() throws Exception {
@@ -317,6 +323,13 @@ public final class CmdUtils {
                     }
                     pb.redirectErrorStream(true);
                     process = pb.start();
+                    if (isCancelled()) { stopCommand(process); return ""; }
+                    // 超时必须覆盖阻塞读；等 read 完才 waitFor 会让无输出命令永久挂起。
+                    Process owned = process;
+                    owned.onExit().orTimeout(timeout, TimeUnit.SECONDS).exceptionally(error -> {
+                        stopCommand(owned);
+                        return owned;
+                    });
 
                     // 读取原始字节后智能解码，避免部分命令不遵守 chcp 65001 导致乱码
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -325,7 +338,7 @@ public final class CmdUtils {
                     int bytesRead;
                     while ((bytesRead = is.read(buffer)) != -1) {
                         if (isCancelled()) {
-                            process.destroyForcibly();
+                            stopCommand(process);
                             updateMessage("命令已取消");
                             return smartDecode(baos.toByteArray());
                         }
@@ -344,7 +357,7 @@ public final class CmdUtils {
 
                     boolean finished = process.waitFor(timeout, TimeUnit.SECONDS);
                     if (!finished) {
-                        process.destroyForcibly();
+                        stopCommand(process);
                         updateMessage("命令执行超时（" + timeout + "秒）");
                         output.append("\n[警告] 命令执行超时，已强制终止");
                     } else {
@@ -370,7 +383,7 @@ public final class CmdUtils {
             protected void cancelled() {
                 super.cancelled();
                 if (process != null && process.isAlive()) {
-                    process.destroyForcibly();
+                    stopCommand(process);
                 }
                 updateMessage("命令已取消");
             }

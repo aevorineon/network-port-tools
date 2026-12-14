@@ -289,7 +289,7 @@ public final class CmdConstants {
     /**
      * curl 测试 URL 连通性
      */
-    public static final String CURL_TEST = "curl -I -o /dev/null -s -w \"%{http_code}\" ";
+    public static final String CURL_TEST = "curl --connect-timeout 5 --max-time 15 -I -s -o " + (IS_WINDOWS ? "NUL" : "/dev/null") + " -w \"%{http_code}\" ";
 
     /**
      * 查看本机公网 IP
@@ -396,7 +396,7 @@ public final class CmdConstants {
                 "输入目标主机", true, 120));
         connectivity.add(new NetworkCommand(CAT_CONNECTIVITY, "端口连通性测试",
                 "测试目标主机指定端口是否可达",
-                IS_WINDOWS ? "powershell -Command \"Test-NetConnection -ComputerName {param}\"" : "nc -zv {param}",
+                IS_WINDOWS ? "powershell -NoProfile -Command \"Test-NetConnection -ComputerName {host} -Port {port}\"" : "nc -zv -w 5 {host} {port}",
                 "输入 主机 端口（如: google.com 443）", true, 15));
         commandMap.put(CAT_CONNECTIVITY, connectivity);
 
@@ -498,6 +498,32 @@ public final class CmdConstants {
         system.add(new NetworkCommand(CAT_SYSTEM, "主机名",
                 "显示计算机主机名", HOSTNAME,
                 "", false, 5));
+        // 常用排障快照，避免长时间驻留；缺少外部工具时由输出窗口提示。
+        connectivity.add(new NetworkCommand(CAT_CONNECTIVITY, "IPv6 Ping", "检测 IPv6 连通性",
+                IS_WINDOWS ? "ping -6 -n 4 {param}" : (IS_MAC ? "ping6 -c 4 {param}" : "ping -6 -c 4 {param}"), "IPv6 地址或域名", true, 30));
+        dns.add(new NetworkCommand(CAT_DNS, "查询 MX 邮件记录", "查询域名邮件服务器", "nslookup -type=MX {param}", "域名", true, 15));
+        dns.add(new NetworkCommand(CAT_DNS, "查询 TXT 记录", "查看域名验证与 SPF 记录", "nslookup -type=TXT {param}", "域名", true, 15));
+        dns.add(new NetworkCommand(CAT_DNS, "查询 IPv6 AAAA 记录", "查询 IPv6 地址", "nslookup -type=AAAA {param}", "域名", true, 15));
+        dns.add(new NetworkCommand(CAT_DNS, "查询 NS 记录", "查看权威 DNS 服务器", "nslookup -type=NS {param}", "域名", true, 15));
+        advanced.add(new NetworkCommand(CAT_ADVANCED, "HTTP 响应头", "查看响应头，最多等待20秒", "curl --connect-timeout 5 --max-time 20 -I {param}", "完整 URL", true, 25));
+        advanced.add(new NetworkCommand(CAT_ADVANCED, "HTTP 重定向链", "跟随重定向并打印各跳响应头", "curl --connect-timeout 5 --max-time 20 -IL --max-redirs 8 {param}", "完整 URL", true, 25));
+        advanced.add(new NetworkCommand(CAT_ADVANCED, "TLS 握手诊断", "查看 TLS 协商、证书和连接信息", "curl --connect-timeout 5 --max-time 20 -Iv {param}", "HTTPS URL", true, 25));
+        advanced.add(new NetworkCommand(CAT_ADVANCED, "HTTP 连接耗时", "查看 DNS、TCP、TLS 和总耗时",
+                "curl --connect-timeout 5 --max-time 20 -s -o " + (IS_WINDOWS ? "NUL" : "/dev/null") + " -w \"DNS=%{time_namelookup}s TCP=%{time_connect}s TLS=%{time_appconnect}s TOTAL=%{time_total}s\" {param}", "完整 URL", true, 25));
+        advanced.add(new NetworkCommand(CAT_ADVANCED, "系统代理配置", "查看代理设置（只读）",
+                IS_WINDOWS ? "netsh winhttp show proxy" : (IS_MAC ? "scutil --proxy" : "printenv http_proxy https_proxy HTTP_PROXY HTTPS_PROXY"), "", false, 10));
+        netInterface.add(new NetworkCommand(CAT_INTERFACE, "IPv6 路由表", "查看 IPv6 路由",
+                IS_WINDOWS ? "route print -6" : (IS_MAC ? "netstat -rn -f inet6" : "ip -6 route"), "", false, 10));
+        netInterface.add(new NetworkCommand(CAT_INTERFACE, "邻居发现表", "查看 IPv6 邻居和链路地址",
+                IS_WINDOWS ? "netsh interface ipv6 show neighbors" : (IS_MAC ? "ndp -a" : "ip neigh show"), "", false, 10));
+        netInterface.add(new NetworkCommand(CAT_INTERFACE, "Wi-Fi 可用网络", "扫描可用 Wi-Fi；Linux 需要 NetworkManager",
+                IS_WINDOWS ? "netsh wlan show networks mode=bssid" : (IS_MAC ? "system_profiler SPAirPortDataType" : "nmcli device wifi list"), "", false, 30));
+        system.add(new NetworkCommand(CAT_SYSTEM, "进程资源快照", "查看进程 CPU/内存快照",
+                IS_WINDOWS ? "powershell -NoProfile -Command \"Get-Process | Sort-Object CPU -Descending | Select-Object -First 20 Id,ProcessName,CPU,WorkingSet | Format-Table\"" : "ps -eo pid,comm,%cpu,%mem", "", false, 15));
+        system.add(new NetworkCommand(CAT_SYSTEM, "磁盘空间", "查看各文件系统剩余容量",
+                IS_WINDOWS ? "powershell -NoProfile -Command \"Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free\"" : "df -h", "", false, 15));
+        system.add(new NetworkCommand(CAT_SYSTEM, "系统运行时间", "查看开机时间或运行时长",
+                IS_WINDOWS ? "powershell -NoProfile -Command \"(Get-CimInstance Win32_OperatingSystem).LastBootUpTime\"" : "uptime", "", false, 15));
         commandMap.put(CAT_SYSTEM, system);
 
         return commandMap;

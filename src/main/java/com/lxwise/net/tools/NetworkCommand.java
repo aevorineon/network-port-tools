@@ -51,8 +51,24 @@ public class NetworkCommand {
         if (requiresParam && (param == null || param.trim().isEmpty())) {
             throw new IllegalArgumentException("此命令需要参数: " + paramHint);
         }
-        if (param != null && !param.trim().isEmpty()) {
-            return commandTemplate.replace("{param}", param.trim());
+        if (requiresParam) {
+            String input = param.trim();
+            if ("自定义命令".equals(displayName)) return input;
+            if (commandTemplate.contains("{host}")) {
+                String[] parts = input.split("\\s+");
+                if (parts.length != 2 || !parts[0].matches("[A-Za-z0-9._:\\[\\]-]+"))
+                    throw new IllegalArgumentException("请输入主机和端口，例如 example.com 443");
+                int port;
+                try { port = Integer.parseInt(parts[1]); }
+                catch (NumberFormatException e) { throw new IllegalArgumentException("端口必须为数字"); }
+                if (port < 1 || port > 65535) throw new IllegalArgumentException("端口范围为 1–65535");
+                return commandTemplate.replace("{host}", parts[0]).replace("{port}", Integer.toString(port));
+            }
+            // 预设命令只接受单个主机、域名、地址或 URL；自定义命令仍保留完整 Shell 语法。
+            if (!input.matches("[A-Za-z0-9._:/?=&+@#%~\\[\\]-]+"))
+                throw new IllegalArgumentException("请输入单个主机、域名或 URL，不要输入额外命令或空格");
+            String quoted = commandTemplate.contains("powershell") ? "'" + input + "'" : "\"" + input + "\"";
+            return commandTemplate.replace("{param}", quoted);
         }
         return commandTemplate;
     }

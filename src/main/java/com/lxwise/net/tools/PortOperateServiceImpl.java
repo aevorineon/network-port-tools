@@ -86,37 +86,7 @@ public class PortOperateServiceImpl implements PortOperateService {
 
     @Override
     public Integer kill(int pid) {
-        try {
-            logger.info("正在终止进程 PID: {}", pid);
-            List<String> result;
-            if (CmdConstants.IS_WINDOWS) {
-                result = CmdUtils.execute(CmdConstants.KILL_PROCESS + pid);
-                // Windows taskkill 成功时输出"成功: 进程..."，失败时才为空
-                boolean success = result.stream().anyMatch(s ->
-                        s.contains("SUCCESS") || s.contains("成功"));
-                if (success || result.isEmpty()) {
-                    logger.info("成功终止进程 PID: {}", pid);
-                    return 1;
-                } else {
-                    logger.warn("终止进程 PID: {} 返回: {}", pid, result);
-                    return 0;
-                }
-            } else {
-                // Linux/macOS: kill -9 <pid>，成功时无输出，失败时有错误信息
-                result = CmdUtils.executeWithBuilder(Arrays.asList("kill", "-9", String.valueOf(pid)));
-                boolean failed = result.stream().anyMatch(s ->
-                        s.contains("No such process") || s.contains("Operation not permitted"));
-                if (failed) {
-                    logger.warn("终止进程 PID: {} 返回: {}", pid, result);
-                    return 0;
-                }
-                logger.info("成功终止进程 PID: {}", pid);
-                return 1;
-            }
-        } catch (Exception e) {
-            logger.error("终止进程 PID: {} 失败", pid, e);
-            return 0;
-        }
+        return ProcessTermination.terminate(List.of(pid)).succeeded();
     }
 
     @Override

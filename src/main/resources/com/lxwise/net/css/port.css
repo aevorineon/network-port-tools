@@ -117,16 +117,24 @@
     -fx-background-color: derive(-color-accent-4, -10%);
 }
 
-/* 终止按钮 */
-.kill-button {
-    -fx-background-color: -color-danger-4;
-    -fx-text-fill: white;
-    -fx-padding: 5px 15px;
-    -fx-background-radius: 4px;
+/* 浅珊瑚色终止按钮，普通行与选中行保持一致的文字和图标对比度。 */
+.kill-button, .port-table .table-row-cell:selected .kill-button {
+    -fx-background-color: #fff0ee;
+    -fx-text-fill: #b94239;
+    -fx-border-color: #f4c9c3;
+    -fx-border-radius: 6px;
+    -fx-padding: 5px 12px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
 }
-
-.kill-button:hover {
-    -fx-background-color: derive(-color-danger-4, -10%);
+.kill-button:hover, .port-table .table-row-cell:selected .kill-button:hover {
+    -fx-background-color: #ffdfda;
+}
+.kill-button .text, .port-table .table-row-cell:selected .kill-button .text {
+    -fx-fill: #b94239;
+}
+.kill-button .ikonli-font-icon, .port-table .table-row-cell:selected .kill-button .ikonli-font-icon {
+    -fx-icon-color: #b94239;
 }
 
 /* ==================== 搜索框样式 ==================== */
@@ -274,16 +282,6 @@
 
 .port-table .table-row-cell:selected .detail-button:hover {
     -fx-background-color: rgba(255,255,255,0.3);
-}
-
-/* 选中行中的终止按钮保持危险色但文字清晰 */
-.port-table .table-row-cell:selected .kill-button {
-    -fx-background-color: -color-danger-emphasis;
-    -fx-text-fill: white;
-}
-
-.port-table .table-row-cell:selected .kill-button .text {
-    -fx-fill: white;
 }
 
 /* ==================== 按钮禁用状态 ==================== */

@@ -189,3 +189,17 @@ Apache License 2.0
 客户端固定读取 `https://github.com/aevorineon/network-port-tools/releases/latest/download/update.properties`，清单中的 tag 将下载固定到同一次发布。
 本地打包继续使用 `mvn jfx:package`（默认完整镜像），或显式传入 `-DAPP_TYPE=exe` / `dmg` / `deb` / `rpm`。
 macOS 发布包未配置 Apple 开发者证书和公证；macOS/Windows/Linux 的原生安装权限仍由系统处理。
+
+
+### v2.0.2 与后续版本发布时修改哪些文件
+
+本次 2.0.2 修复首次检查更新的响应、权限不足时的进程终止及结果误判，调整终止按钮颜色，新增 16 项常用诊断命令。
+权限不足时会弹出系统授权窗口；取消授权或受保护的系统进程仍会显示失败原因，不会伪报成功。预设命令参数经过校验，自定义命令保留原始 Shell 用法。
+
+常规发布只需修改以下两个文件：
+
+1. `pom.xml`：将项目顶层 `version` 改为新业务版本。本次为 `2.0.2`，不是修改框架依赖版本。
+2. `release-draft.properties`：更新 `notes`，按需调整 `mandatory` 和 `minimumVersion`。版本、tag、附件名中的 `${project.version}` 自动替换。
+
+随后提交代码并推送 `v2.0.2` 标签。无需手写 `update.properties` 或摘要，也无需修改客户端版本配置、Application、FXML、发布脚本或流水线。只有新增平台/包类型或迁移仓库时才需要调整这些文件。
+客户端 `fx-updater.properties` 的 `app.version`、`app.package` 由 Maven 写入；GitHub Release 的说明直接读取草稿中的 notes，不单独维护说明文件。

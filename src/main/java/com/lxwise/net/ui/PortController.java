@@ -2,6 +2,7 @@ package com.lxwise.net.ui;
 
 import atlantafx.base.theme.Styles;
 import com.lxwise.net.tools.CmdConstants;
+import com.lxwise.net.tools.ProcessTermination;
 import com.lxwise.net.tools.NetworkCommand;
 import com.lxwise.net.tools.PortInfo;
 import com.lxwise.net.tools.PortOperateService;
@@ -474,7 +475,7 @@ public class PortController implements Initializable {
                 .collect(Collectors.toSet());
 
         if (!DialogUtils.confirm("确认终止",
-                "确定要终止选中的 " + uniquePids.size() + " 个进程吗？",
+                "确定要终止选中的 " + uniquePids.size() + " 个进程吗？\n权限不足时将请求系统管理员授权。",
                 "确定终止", "取消")) {
             return;
         }
@@ -485,25 +486,10 @@ public class PortController implements Initializable {
         Task<KillResult> killTask = new Task<>() {
             @Override
             protected KillResult call() {
-                int successCount = 0;
-                int failCount = 0;
-                List<String> failedProcesses = new ArrayList<>();
-
-                for (Integer pid : pids) {
-                    try {
-                        Integer result = portService.kill(pid);
-                        if (result != null && result > 0) {
-                            successCount++;
-                        } else {
-                            failCount++;
-                            failedProcesses.add("PID: " + pid);
-                        }
-                    } catch (Exception e) {
-                        failCount++;
-                        failedProcesses.add("PID: " + pid + " (" + e.getMessage() + ")");
-                    }
-                }
-                return new KillResult(successCount, failCount, failedProcesses);
+                ProcessTermination.Result result = ProcessTermination.terminate(pids);
+                List<String> messages = result.failures().entrySet().stream()
+                        .map(entry -> "PID " + entry.getKey() + ": " + entry.getValue()).toList();
+                return new KillResult(result.succeeded(), result.failures().size(), messages);
             }
         };
 
@@ -520,7 +506,7 @@ public class PortController implements Initializable {
                 portTable.getSelectionModel().clearSelection();
                 loadPortData();
             } else {
-                DialogUtils.error("终止进程失败，请检查权限或尝试以管理员身份运行程序");
+                DialogUtils.error(String.join("\n", result.failedProcesses));
             }
         });
 
@@ -669,34 +655,25 @@ public class PortController implements Initializable {
         String processName = portInfo.getProcessName() != null ? portInfo.getProcessName() : "未知进程";
 
         if (!DialogUtils.confirm("确认终止",
-                "确定要终止进程 [" + processName + "] (PID: " + portInfo.getPid() + ") 吗？",
+                "确定要终止进程 [" + processName + "] (PID: " + portInfo.getPid() + ") 吗？\n权限不足时将请求系统管理员授权。",
                 "确定终止", "取消")) {
             return;
         }
 
         // 使用异步处理
-        Task<Integer> killTask = new Task<>() {
+        Task<ProcessTermination.Result> killTask = new Task<>() {
             @Override
-            protected Integer call() {
-                return portService.kill(portInfo.getPid());
+            protected ProcessTermination.Result call() {
+                return ProcessTermination.terminate(List.of(portInfo.getPid()));
             }
         };
-
         killTask.setOnSucceeded(event -> {
-            Integer result = killTask.getValue();
-            if (result != null && result > 0) {
-                DialogUtils.success("成功终止进程 [" + processName + "]");
+            ProcessTermination.Result result = killTask.getValue();
+            if (result.succeeded() > 0) {
+                DialogUtils.success("进程已结束 [" + processName + "]");
                 loadPortData();
             } else {
-                // 检查进程是否还存在
-                PortOperateService.ProcessInfo processInfo = portService.getProcessInfo(portInfo.getPid());
-                if (processInfo == null) {
-                    DialogUtils.info("进程 [" + processName + "] 已经结束或不存在");
-                    loadPortData();
-                } else {
-                    DialogUtils.error("终止进程失败，请检查权限或尝试以管理员身份运行程序\n" +
-                            "提示：某些系统进程或受保护的进程无法终止");
-                }
+                DialogUtils.error(String.join("\n", result.failures().values()));
             }
         });
 
