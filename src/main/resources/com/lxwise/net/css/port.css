@@ -292,6 +292,26 @@
 }
 
 /* ==================== TabPane 样式 ==================== */
+/* 底栏检查更新：透明图标按钮，键盘可聚焦，并与 AtlantaFX 强调色一致。 */
+.update-icon-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6px;
+    -fx-padding: 5px;
+    -fx-cursor: hand;
+}
+.update-icon-button .ikonli-font-icon {
+    -fx-icon-color: -color-fg-muted;
+}
+.update-icon-button:hover, .update-icon-button:focused {
+    -fx-background-color: -color-accent-subtle;
+}
+.update-icon-button:hover .ikonli-font-icon,
+.update-icon-button:focused .ikonli-font-icon {
+    -fx-icon-color: -color-accent-4;
+}
+
 .main-tab-pane > .tab-header-area > .tab-header-background {
     -fx-background-color: -color-bg-subtle;
 }

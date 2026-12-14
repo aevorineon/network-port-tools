@@ -45,9 +45,9 @@
 
 ## 🔗 项目地址
 
-**Gitee 地址：** https://gitee.com/lxwise/network-port-tools 
+**Gitee 地址：** https://gitee.com/aevorineon/network-port-tools
 
-**Github 地址：** https://github.com/lxwise/network-port-tools
+**Github 地址：** https://github.com/aevorineon/network-port-tools
 
 ---
 
@@ -80,7 +80,7 @@
 
 ### 🛠 下载地址
 
-👉 https://github.com/lxwise/network-port-tools/releases
+👉 https://github.com/aevorineon/network-port-tools/releases
 
 ---
 
@@ -201,3 +201,30 @@ java -jar network-port-tools.jar
 
 ## 📄 License
 Apache License 2.0
+
+## 自动更新与版本发布（2.0.1 起）
+
+本项目使用 `io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`，依赖通过 POM 中的 Sonatype 快照仓库解析。
+启动后自动检查 GitHub Releases；底部快捷键提示栏最右侧的升级图标可随时手动检查，并显示检查结果、更新说明和下载进度。
+原生安装版匹配相同格式的安装包，解压版匹配完整镜像 ZIP。安装前请结束正在执行的命令，升级成功后框架自动重启并清理旧文件。
+
+2.0.0 没有更新器，需要先从 [GitHub Releases](https://github.com/aevorineon/network-port-tools/releases) 手动安装 2.0.1，之后才支持应用内更新。
+
+| 文件 | 用途 | 下一次发布时需要修改什么 |
+| --- | --- | --- |
+| `pom.xml` | 业务版本、v3 快照依赖及打包插件 | 将业务 `version` 改为新版本，例如 `2.0.2` |
+| `src/main/resources/fx-updater.properties` | 客户端身份、版本、安装类型和 GitHub 更新来源 | 同一仓库通常不用改；版本和安装类型由 Maven 自动填充 |
+| `release-draft.properties` | 所有平台的发布包和唯一一份更新说明 | 更新 `notes`；包名、版本和 tag 中的占位符自动替换 |
+| `.github/scripts/release.py` | 校验版本、调用 SDK 打 ZIP、计算摘要并生成清单 | 一般不用改；新增平台或格式时调整 |
+| `.github/workflows/release.yml` | 使用既有 `mvn jfx:package` 构建和发布全部平台 | 一般不用改 |
+
+发布步骤：
+
+1. 修改 POM 业务版本和 `release-draft.properties` 的 `notes`。说明用 `\n` 换行，不维护单独的说明文件。
+2. 提交并推送代码，再创建对应标签，例如 `git tag v2.0.2`、`git push origin v2.0.2`。
+3. GitHub Actions 构建 Windows x64、Linux x64、macOS Intel/Apple Silicon 的四个完整镜像 ZIP，并保留 EXE、MSI、DEB、RPM 和两种 DMG。
+4. 全部包成功后，统一生成 `update.properties` 和 `SHA256SUMS`，上传到草稿 Release，最后公开为最新版本；中途构建失败不会暴露不完整的更新清单。
+
+客户端固定读取 `https://github.com/aevorineon/network-port-tools/releases/latest/download/update.properties`，清单中的 tag 将下载固定到同一次发布。
+本地打包继续使用 `mvn jfx:package`（默认完整镜像），或显式传入 `-DAPP_TYPE=exe` / `msi` / `deb` / `rpm` / `dmg`。
+macOS 发布包未配置 Apple 开发者证书和公证；macOS/Windows/Linux 的原生安装权限仍由系统处理。

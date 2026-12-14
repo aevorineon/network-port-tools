@@ -20,6 +20,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
@@ -40,7 +41,7 @@
             <HBox alignment="CENTER_LEFT" spacing="10">
                 <FontIcon iconLiteral="mdoal-computer" iconSize="28" styleClass="title-icon"/>
                 <Label text="网络端口管理工具" styleClass="title-label"/>
-                <Label text="v3.0" styleClass="version-label"/>
+                <Label fx:id="versionLabel" styleClass="version-label"/>
             </HBox>
         </VBox>
     </top>
@@ -307,6 +308,15 @@
 
             <FontIcon iconLiteral="mdoal-info" iconSize="14" styleClass="info-icon"/>
             <Label text="快捷键: Ctrl+R刷新 | Ctrl+A全选 | Ctrl+C复制 | Ctrl+F搜索 | Delete终止 | 双击查看详情" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS" minWidth="0"/>
+            <Button fx:id="checkUpdateBtn" onAction="#handleCheckUpdate"
+                    styleClass="update-icon-button" accessibleText="检查更新"
+                    minWidth="30" prefWidth="30" minHeight="30" prefHeight="30">
+                <graphic>
+                    <FontIcon iconLiteral="mdomz-system_update_alt" iconSize="18"/>
+                </graphic>
+                <tooltip><Tooltip text="检查更新"/></tooltip>
+            </Button>
         </HBox>
     </bottom>
 

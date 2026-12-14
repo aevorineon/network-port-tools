@@ -28,3 +28,6 @@ target
 
 .fastRequest
 
+# GitHub Release 的生成产物
+/artifacts/
+

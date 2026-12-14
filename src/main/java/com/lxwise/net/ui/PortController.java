@@ -8,6 +8,7 @@ import com.lxwise.net.tools.PortOperateService;
 import com.lxwise.net.tools.PortOperateServiceImpl;
 import com.lxwise.net.utils.CmdUtils;
 import com.lxwise.net.utils.DialogUtils;
+import com.lxwise.updater.FXUpdater;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
@@ -72,6 +73,42 @@ public class PortController implements Initializable {
     private Map<String, List<NetworkCommand>> quickCommandMap;
     private Task<String> currentCommandTask;
     private final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private final Set<Task<?>> backgroundTasks = new HashSet<>();
+
+    @FXML
+    private Label versionLabel;
+
+    /** 使用打入客户端配置的业务版本，避免标题与真实升级版本不一致。 */
+    public void setApplicationVersion(String version) {
+        versionLabel.setText("v" + version);
+    }
+
+    /** 底栏图标触发手动检查；无新版或检查失败也会显示框架的结果窗口。 */
+    @FXML
+    private void handleCheckUpdate() {
+        FXUpdater.checkUpdate();
+    }
+
+    /** 统一管理后台任务，关闭窗口或自动升级时不留下阻止 JVM 退出的线程。 */
+    private void startTask(Task<?> task) {
+        backgroundTasks.add(task);
+        task.addEventHandler(javafx.concurrent.WorkerStateEvent.WORKER_STATE_SUCCEEDED,
+                event -> backgroundTasks.remove(task));
+        task.addEventHandler(javafx.concurrent.WorkerStateEvent.WORKER_STATE_FAILED,
+                event -> backgroundTasks.remove(task));
+        task.addEventHandler(javafx.concurrent.WorkerStateEvent.WORKER_STATE_CANCELLED,
+                event -> backgroundTasks.remove(task));
+        Thread thread = new Thread(task, "network-port-task");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** Application.stop 调用；取消命令进程并释放服务执行器，允许更新助手继续安装。 */
+    public void shutdown() {
+        for (Task<?> task : List.copyOf(backgroundTasks)) task.cancel(true);
+        backgroundTasks.clear();
+        if (portService instanceof PortOperateServiceImpl service) service.shutdown();
+    }
 
     // ==================== FXML组件 ====================
 
@@ -491,7 +528,7 @@ public class PortController implements Initializable {
             DialogUtils.error("批量终止进程时发生错误: " + killTask.getException().getMessage());
         });
 
-        new Thread(killTask).start();
+        startTask(killTask);
     }
 
     // 批量终止结果内部类
@@ -623,7 +660,7 @@ public class PortController implements Initializable {
 
         scanProgressBar.progressProperty().bind(scanTask.progressProperty());
 
-        new Thread(scanTask).start();
+        startTask(scanTask);
     }
 
     private void handleKillProcess(PortInfo portInfo) {
@@ -667,7 +704,7 @@ public class PortController implements Initializable {
             DialogUtils.error("终止进程时发生错误: " + killTask.getException().getMessage());
         });
 
-        new Thread(killTask).start();
+        startTask(killTask);
     }
 
     private void updateSelectedLabel() {
@@ -1129,7 +1166,7 @@ public class PortController implements Initializable {
             });
         });
 
-        new Thread(currentCommandTask).start();
+        startTask(currentCommandTask);
     }
 
     /**

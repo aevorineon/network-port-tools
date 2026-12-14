@@ -30,7 +30,11 @@ public class PortOperateServiceImpl implements PortOperateService {
     private static final int SCAN_TIMEOUT = 200; // 端口扫描超时时间(ms)
     private static final int SCAN_THREADS = 50;  // 扫描线程数
 
-    private final ExecutorService executor = Executors.newFixedThreadPool(SCAN_THREADS);
+    private final ExecutorService executor = Executors.newFixedThreadPool(SCAN_THREADS, runnable -> {
+        Thread thread = new Thread(runnable, "network-port-service");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Override
     public List<PortInfo> listPort() {
@@ -506,6 +510,6 @@ public class PortOperateServiceImpl implements PortOperateService {
      * 关闭执行器服务
      */
     public void shutdown() {
-        executor.shutdown();
+        executor.shutdownNow();
     }
 }

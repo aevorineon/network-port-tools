@@ -3,6 +3,8 @@ package com.lxwise.net.ui;
 import atlantafx.base.theme.PrimerLight;
 import com.lxwise.net.utils.Resources;
 import com.lxwise.net.tools.CmdConstants;
+import com.lxwise.updater.FXUpdater;
+import com.lxwise.updater.UpdateConfig;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -24,6 +26,8 @@ import org.slf4j.LoggerFactory;
 public class PortApp extends Application {
 
     private static final Logger logger = LoggerFactory.getLogger(PortApp.class);
+    private FXUpdater updater;
+    private PortController controller;
 
     @Override
     public void init() throws Exception {
@@ -43,6 +47,9 @@ public class PortApp extends Application {
             // 加载 FXML
             FXMLLoader loader = Resources.getLoader("/com/lxwise/net/fxml/port.fxml");
             Parent root = loader.getRoot();
+            controller = loader.getController();
+            UpdateConfig updateConfig = UpdateConfig.load(PortApp.class);
+            controller.setApplicationVersion(updateConfig.version);
 
             // 创建场景（尺寸与 FXML prefWidth/prefHeight 对齐）
             Scene scene = new Scene(root, 1216, 766);
@@ -54,7 +61,7 @@ public class PortApp extends Application {
                 primaryStage.initStyle(StageStyle.DECORATED);
             }
 
-            primaryStage.setTitle("网络端口管理工具 v2.0");
+            primaryStage.setTitle("网络端口管理工具 v" + updateConfig.version);
             primaryStage.setScene(scene);
             primaryStage.setMinWidth(900);
             primaryStage.setMinHeight(620);
@@ -66,7 +73,6 @@ public class PortApp extends Application {
             primaryStage.setOnCloseRequest(event -> {
                 logger.info("应用程序关闭中...");
                 Platform.exit();
-                System.exit(0);
             });
 
             // 显示窗口
@@ -75,6 +81,8 @@ public class PortApp extends Application {
             primaryStage.requestFocus();
 
             logger.info("端口管理工具启动成功");
+            // 主窗口初始化成功后确认升级健康状态，并启动后台检查。
+            updater = FXUpdater.init(updateConfig, null);
 
         } catch (Exception e) {
             logger.error("启动应用程序失败", e);
@@ -112,6 +120,8 @@ public class PortApp extends Application {
     @Override
     public void stop() throws Exception {
         logger.info("应用程序正在停止...");
+        if (updater != null) updater.close();
+        if (controller != null) controller.shutdown();
         super.stop();
     }
 

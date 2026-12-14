@@ -6,7 +6,7 @@
 
     <groupId>com.lxwise.net</groupId>
     <artifactId>network-port-tools</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <packaging>jar</packaging>
 
     <name>network-port-tools</name>
@@ -19,9 +19,31 @@
         <javafx.version>25.0.1</javafx.version>
         <atlantafx.version>2.1.0</atlantafx.version>
         <ikonli.version>12.3.1</ikonli.version>
+        <fx-updater.version>3.0.0-SNAPSHOT</fx-updater.version>
+        <APP_TYPE>app-image</APP_TYPE>
+        <linux.packageName></linux.packageName>
+        <linux.menuGroup></linux.menuGroup>
+        <linux.shortcut>false</linux.shortcut>
+        <installer.args.count>0</installer.args.count>
+        <installer.args.0></installer.args.0>
     </properties>
 
+    <!-- v3 开发快照已发布到 Central Portal 的独立快照仓库。 -->
+    <repositories>
+        <repository>
+            <id>central-portal-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases><enabled>false</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+    </repositories>
+
     <dependencies>
+        <dependency>
+            <groupId>io.github.lxwise</groupId>
+            <artifactId>fx-updater</artifactId>
+            <version>${fx-updater.version}</version>
+        </dependency>
         <!-- JavaFX 核心模块 -->
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -75,7 +97,25 @@
 
     <build>
         <finalName>network-port-tools</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes><exclude>fx-updater.properties</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes><include>fx-updater.properties</include></includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration><propertiesEncoding>UTF-8</propertiesEncoding></configuration>
+            </plugin>
             <plugin>
                 <groupId>io.github.lxwise</groupId>
                 <artifactId>jfx-maven-plugin</artifactId>
@@ -84,7 +124,7 @@
                     <type>${APP_TYPE}</type>
                     <name>network-port-tools</name>
                     <mainClass>com.lxwise.net.PortAppLauncher</mainClass>
-                    <addModules>java.base,java.desktop,java.logging,java.management,java.scripting,java.naming,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.jfr,jdk.zipfs</addModules>
+                    <addModules>java.base,java.desktop,java.logging,java.management,java.net.http,java.scripting,java.naming,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.crypto.ec,jdk.jfr,jdk.zipfs</addModules>
                     <jlinkOptions>
                         <option>--strip-native-commands</option>
                         <option>--strip-debug</option>
@@ -96,9 +136,9 @@
                     <!-- macOS 配置 -->
                     <macPackageIdentifier>network-port-tools</macPackageIdentifier>
                     <!-- Linux 配置 -->
-                    <linuxMenuGroup>System</linuxMenuGroup>
-                    <linuxPackageName>network-port-tools</linuxPackageName>
-                    <linuxShortcut>true</linuxShortcut>
+                    <linuxMenuGroup>${linux.menuGroup}</linuxMenuGroup>
+                    <linuxPackageName>${linux.packageName}</linuxPackageName>
+                    <linuxShortcut>${linux.shortcut}</linuxShortcut>
                     <!-- Windows 配置 -->
                     <winDirChooser>true</winDirChooser>
                     <winMenu>true</winMenu>
@@ -123,4 +163,33 @@
             </plugin>
         </plugins>
     </build>
+    <!-- Linux 原生安装选项不能传给 app-image；按实际打包类型启用。 -->
+    <profiles>
+        <profile>
+            <id>windows-exe</id>
+            <activation><property><name>APP_TYPE</name><value>exe</value></property></activation>
+            <properties>
+                <installer.args.count>1</installer.args.count>
+                <installer.args.0>/quiet</installer.args.0>
+            </properties>
+        </profile>
+        <profile>
+            <id>linux-deb</id>
+            <activation><property><name>APP_TYPE</name><value>deb</value></property></activation>
+            <properties>
+                <linux.packageName>network-port-tools</linux.packageName>
+                <linux.menuGroup>System</linux.menuGroup>
+                <linux.shortcut>true</linux.shortcut>
+            </properties>
+        </profile>
+        <profile>
+            <id>linux-rpm</id>
+            <activation><property><name>APP_TYPE</name><value>rpm</value></property></activation>
+            <properties>
+                <linux.packageName>network-port-tools</linux.packageName>
+                <linux.menuGroup>System</linux.menuGroup>
+                <linux.shortcut>true</linux.shortcut>
+            </properties>
+        </profile>
+    </profiles>
 </project>
