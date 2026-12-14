@@ -69,62 +69,23 @@
 
 可以在 Github Releases 下载：
 
-支持：
+每个平台最多提供两个包，均内置 Java 运行时，无需额外安装 Java。
 
-* exe / msi（Windows）
-* dmg（macOS）
-* rpm / deb（Linux）
-* jar（通用）
+| 平台 | 架构 | 格式 |
+| --- | --- | --- |
+| Windows | x64 | 完整镜像 ZIP、EXE 安装程序 |
+| macOS | Intel x64、Apple Silicon arm64 | 各一个 DMG |
+| Linux | x64 | DEB（Debian/Ubuntu）、RPM（Fedora/RHEL 系） |
 
----
+### 下载与安装
 
-### 🛠 下载地址
+从 [GitHub Releases](https://github.com/aevorineon/network-port-tools/releases) 下载与系统及 CPU 架构对应的包。
 
-👉 https://github.com/aevorineon/network-port-tools/releases
+- Windows：双击 EXE 安装；或将 ZIP 完整解压到独立目录，运行 `network-port-tools.exe`。
+- macOS：打开对应架构的 DMG，将 `network-port-tools.app` 拖入应用目录。当前包未进行 Apple 公证，需要按系统提示确认来源。
+- Linux：Debian/Ubuntu 使用 DEB，Fedora/RHEL 系使用 RPM，两者不能通用。
 
----
-
-### 🛠 安装方式
-
-### ✅ Windows
-
-下载：
-
-* `network-port-tools.exe`
-* `network-port-tools.msi`
-
-双击安装或直接运行
-
----
-
-### 🍎 macOS
-
-下载：
-
-* `network-port-tools.dmg`
-
-或：
-
-```bash
-java -jar network-port-tools.jar
-```
-
-### 🐧 Linux
-
-下载：
-
-- .rpm 或 .deb
-
-或：
-
-```bash
-java -jar network-port-tools.jar
-```
-
-💦 通用方式
-```bash
-java -jar network-port-tools.jar
-```
+请让解压版所在目录保持可写，以便后续自动更新替换文件。2.0.0 的历史安装包仍可从旧 Release 下载。
 
 ## ✨ 核心功能
 
@@ -222,9 +183,9 @@ Apache License 2.0
 
 1. 修改 POM 业务版本和 `release-draft.properties` 的 `notes`。说明用 `\n` 换行，不维护单独的说明文件。
 2. 提交并推送代码，再创建对应标签，例如 `git tag v2.0.2`、`git push origin v2.0.2`。
-3. GitHub Actions 构建 Windows x64、Linux x64、macOS Intel/Apple Silicon 的四个完整镜像 ZIP，并保留 EXE、MSI、DEB、RPM 和两种 DMG。
+3. GitHub Actions 仅构建六个包：Windows x64 ZIP/EXE、macOS arm64/x64 DMG、Linux x64 DEB/RPM。除 Windows 外不发布完整镜像 ZIP，也不构建 MSI。
 4. 全部包成功后，统一生成 `update.properties` 和 `SHA256SUMS`，上传到草稿 Release，最后公开为最新版本；中途构建失败不会暴露不完整的更新清单。
 
 客户端固定读取 `https://github.com/aevorineon/network-port-tools/releases/latest/download/update.properties`，清单中的 tag 将下载固定到同一次发布。
-本地打包继续使用 `mvn jfx:package`（默认完整镜像），或显式传入 `-DAPP_TYPE=exe` / `msi` / `deb` / `rpm` / `dmg`。
+本地打包继续使用 `mvn jfx:package`（默认完整镜像），或显式传入 `-DAPP_TYPE=exe` / `dmg` / `deb` / `rpm`。
 macOS 发布包未配置 Apple 开发者证书和公证；macOS/Windows/Linux 的原生安装权限仍由系统处理。

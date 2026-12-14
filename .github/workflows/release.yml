@@ -27,13 +27,9 @@ jobs:
         include:
           - { os: windows-2022, arch: x64, platform: windows-x64, type: app-image }
           - { os: windows-2022, arch: x64, platform: windows-x64, type: exe }
-          - { os: windows-2022, arch: x64, platform: windows-x64, type: msi }
-          - { os: ubuntu-24.04, arch: x64, platform: linux-x64, type: app-image }
           - { os: ubuntu-24.04, arch: x64, platform: linux-x64, type: deb }
           - { os: ubuntu-24.04, arch: x64, platform: linux-x64, type: rpm }
-          - { os: macos-15, arch: aarch64, platform: macos-arm64, type: app-image }
           - { os: macos-15, arch: aarch64, platform: macos-arm64, type: dmg }
-          - { os: macos-15-intel, arch: x64, platform: macos-x64, type: app-image }
           - { os: macos-15-intel, arch: x64, platform: macos-x64, type: dmg }
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -60,12 +56,13 @@ jobs:
           if (!$wixBin) { throw 'WiX v3 candle.exe/light.exe not found' }
           $wixBin.FullName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install Linux packaging tools
-        if: runner.os == 'Linux' && matrix.type != 'app-image'
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y fakeroot rpm
       - name: Package using the existing jfx Maven plugin
         run: mvn -B -ntp -U clean jfx:package -DAPP_TYPE=${{ matrix.type }}
       - name: Resolve the published v3 snapshot publisher
-        run: mvn -B -ntp dependency:copy -Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT -DoutputDirectory=target/update-tools
+        if: matrix.type == 'app-image'
+        run: mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy "-Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT" "-DoutputDirectory=target/update-tools" "-Dmdep.useBaseVersion=true"
       - name: Collect native package or complete updater ZIP
         run: python .github/scripts/release.py collect ${{ matrix.platform }} ${{ matrix.type }}
       - uses: actions/upload-artifact@v7
@@ -103,7 +100,7 @@ jobs:
           path: artifacts
           merge-multiple: true
       - name: Resolve the published v3 snapshot publisher
-        run: mvn -B -ntp -U dependency:copy -Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT -DoutputDirectory=target/update-tools
+        run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy "-Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT" "-DoutputDirectory=target/update-tools" "-Dmdep.useBaseVersion=true"
       - name: Generate the shared update manifest and checksums
         run: python .github/scripts/release.py manifest
       - name: Upload all assets before exposing the new update

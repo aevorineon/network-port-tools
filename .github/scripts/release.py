@@ -44,7 +44,7 @@ def collect(key, kind):
     output.mkdir(exist_ok=True)
     source = Path("target/javafx")
     if kind != "app-image":
-        expected = {"windows-x64": ("exe", "msi"), "linux-x64": ("deb", "rpm"),
+        expected = {"windows-x64": ("exe",), "linux-x64": ("deb", "rpm"),
                     "macos-x64": ("dmg",), "macos-arm64": ("dmg",)}
         if kind not in expected[key]:
             raise ValueError("Unsupported native package type")
@@ -55,6 +55,8 @@ def collect(key, kind):
             raise FileNotFoundError(name)
         shutil.copy2(source / name, output / name)
         return
+    if key != "windows-x64":
+        raise ValueError("Only Windows publishes a complete image ZIP")
     system = key.split("-")[0]
     root = source / (APP + (".app" if system == "macos" else ""))
     entry = APP + ".exe" if system == "windows" else ("Contents/MacOS/" if system == "macos" else "bin/") + APP
@@ -94,7 +96,7 @@ def release_values():
 
 
 def manifest():
-    """全部十个产物齐备后生成 size/sha256；缺包或版本不一致会阻止发布。"""
+    """全部六个产物齐备后生成 size/sha256；缺包或版本不一致会阻止发布。"""
     v = version()
     source = Path("release-draft.properties").read_text(encoding="utf-8").replace("${project.version}", v)
     draft = Path("target/release-draft.properties")
